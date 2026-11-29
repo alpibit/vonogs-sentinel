@@ -239,6 +239,7 @@ fn connect_timeout() -> Duration {
     std::env::var("VONOGS_TIMEOUT_MS")
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|&ms| ms > 0)
         .map(Duration::from_millis)
         .unwrap_or(Duration::from_millis(700))
 }
