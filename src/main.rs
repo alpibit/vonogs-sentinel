@@ -321,7 +321,6 @@ fn resolve_target_note(target: &str) -> (Option<IpAddr>, Option<String>) {
 
 fn scanner() {
     clear_screen();
-    let scan_started = Instant::now();
 
     println!("Please enter IP address or hostname");
     let ip_input_raw = match read_input("") {
@@ -387,6 +386,7 @@ fn scanner() {
         let total_ports = end_port - start_port + 1;
         let mut scanned_count = 0;
 
+        let scan_started = Instant::now();
         for port in start_port..=end_port {
             scanned_count += 1;
 
@@ -487,6 +487,7 @@ fn scanner() {
 
         let mut open_ports = Vec::new();
 
+        let scan_started = Instant::now();
         match scan_port_ip(resolved_ip, port_input_formatted) {
             PortStatus::Open => {
                 let service_name = get_service_name(port_input_formatted);
@@ -589,7 +590,6 @@ impl ScanProfile {
 
 fn profile_scan() {
     clear_screen();
-    let scan_started = Instant::now();
 
     println!(
         "{}{}=== Profile-Based Port Scanner ==={}\n",
@@ -680,6 +680,7 @@ fn profile_scan() {
 
     let mut open_ports = Vec::new();
 
+    let scan_started = Instant::now();
     for (index, port) in ports_to_scan.iter().enumerate() {
         let percentage = ((index + 1) as f32 / total_ports as f32 * 100.0) as u32;
         let service_name = get_service_name(*port);
