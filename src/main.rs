@@ -249,15 +249,9 @@ enum PortStatus {
     Open,
     Closed,
     TimeoutFiltered,
-    InvalidAddress,
 }
 
-fn scan_port_ip(resolved_ip: Option<IpAddr>, port: u16) -> PortStatus {
-    let ip = match resolved_ip {
-        Some(ip) => ip,
-        None => return PortStatus::InvalidAddress,
-    };
-
+fn scan_port_ip(ip: IpAddr, port: u16) -> PortStatus {
     let socket_addr = SocketAddr::new(ip, port);
 
     match TcpStream::connect_timeout(&socket_addr, connect_timeout()) {
@@ -339,6 +333,12 @@ fn scanner() {
     let ip_input = ip_input_raw.as_str();
 
     let (resolved_ip, resolution_note) = resolve_target_note(ip_input);
+    let Some(resolved_ip) = resolved_ip else {
+        println!("{}Cannot scan this target{}", RED, RESET);
+        thread::sleep(Duration::from_millis(2000));
+        menu_fallback();
+        return;
+    };
 
     println!("Scan multiple ports? (y/n)");
     let multi_choice = match read_yes_no("") {
@@ -427,10 +427,6 @@ fn scanner() {
                 PortStatus::Closed => {
                     write_log_entry(&mut log_file, &format!("Port {}: CLOSED", port));
                 }
-                PortStatus::InvalidAddress => {
-                    write_log_entry(&mut log_file, &format!("Port {}: Invalid address", port));
-                    continue;
-                }
             }
         }
 
@@ -515,10 +511,6 @@ fn scanner() {
                     &mut log_file,
                     &format!("Port {}: CLOSED", port_input_formatted),
                 );
-            }
-            PortStatus::InvalidAddress => {
-                println!("\n{}Invalid address format{}", RED, RESET);
-                write_log_entry(&mut log_file, "Error: Invalid address format");
             }
         }
 
@@ -608,6 +600,12 @@ fn profile_scan() {
     };
 
     let (resolved_ip, resolution_note) = resolve_target_note(ip_input.as_str());
+    let Some(resolved_ip) = resolved_ip else {
+        println!("{}Cannot scan this target{}", RED, RESET);
+        thread::sleep(Duration::from_millis(2000));
+        menu_fallback();
+        return;
+    };
 
     println!("\n{}Select scan profile{}:", YELLOW, RESET);
     println!(
@@ -743,10 +741,6 @@ fn profile_scan() {
                 );
                 print_progress_bar(percentage);
                 io::stdout().flush().unwrap();
-            }
-            PortStatus::InvalidAddress => {
-                write_log_entry(&mut log_file, &format!("Port {}: Invalid address", port));
-                continue;
             }
         }
     }

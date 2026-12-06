@@ -108,13 +108,13 @@ Each run writes a timestamped log file into `scan_logs/`, including:
 - Ports must be **1..=65535** (port `0` is rejected).
 - Non-numeric or out-of-range input is rejected.
 - For ranges, **start ≤ end** is required.
-- If the target isn’t a literal IP, a DNS lookup is attempted. If resolution fails, the log will contain **“Invalid address”** entries.
+- If the target isn’t a literal IP, a DNS lookup is attempted. If resolution fails, the scan is cancelled and you return to the menu.
 
 ## Troubleshooting
 
 - **Binary not executing**: ensure you’re running `./target/release/vonogs` from the project folder.
 - **Colours look odd**: your terminal must support ANSI escape codes (most do by default).
-- **“Invalid address”**: check DNS resolution (`getent hosts <name>` on Linux) or try a literal IP.
+- **“could not be resolved”**: check DNS resolution (`getent hosts <name>` on Linux) or try a literal IP.
 - **Slow scans**: increase `VONOGS_TIMEOUT_MS` or use tighter port ranges/profiles.
 
 ## Licence
