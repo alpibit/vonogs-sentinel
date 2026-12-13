@@ -45,7 +45,7 @@ fn create_logs_directory() {
 
 fn read_input(prompt: &str) -> io::Result<String> {
     if !prompt.is_empty() {
-        print!("{}", prompt);
+        print!("{prompt}");
         io::stdout().flush().unwrap();
     }
 
@@ -75,7 +75,7 @@ fn read_yes_no(prompt: &str) -> io::Result<bool> {
             "y" | "yes" => return Ok(true),
             "n" | "no" => return Ok(false),
             _ => {
-                println!("{}Please enter y or n.{}", YELLOW, RESET);
+                println!("{YELLOW}Please enter y or n.{RESET}");
             }
         }
     }
@@ -85,17 +85,17 @@ fn read_port_or_menu(label: &str) -> Option<u16> {
     match read_u16("") {
         Ok(port) if is_valid_port(port) => Some(port),
         Ok(_) => {
-            println!("{}Invalid {}{}", RED, label, RESET);
+            println!("{RED}Invalid {label}{RESET}");
             thread::sleep(Duration::from_millis(2000));
             menu_fallback();
             None
         }
         Err(e) => {
             if e.kind() == io::ErrorKind::InvalidInput {
-                println!("{}Invalid {}{}", RED, label, RESET);
+                println!("{RED}Invalid {label}{RESET}");
                 thread::sleep(Duration::from_millis(2000));
             } else {
-                println!("{}Failed to read {}{}", RED, label, RESET);
+                println!("{RED}Failed to read {label}{RESET}");
             }
             menu_fallback();
             None
@@ -157,10 +157,7 @@ fn get_timestamp() -> String {
 
     let day = (days + 1) as u32;
 
-    format!(
-        "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}",
-        year, month, day, hours, minutes, seconds
-    )
+    format!("{year:04}-{month:02}-{day:02}_{hours:02}-{minutes:02}-{seconds:02}")
 }
 
 fn null_log_path() -> &'static str {
@@ -173,11 +170,11 @@ fn null_log_path() -> &'static str {
 
 fn create_log_file(scan_type: &str) -> (BufWriter<File>, String) {
     let timestamp = get_timestamp();
-    let filename = format!("scan_logs/scan_{}_{}.log", timestamp, scan_type);
+    let filename = format!("scan_logs/scan_{timestamp}_{scan_type}.log");
     match File::create(&filename) {
         Ok(f) => (BufWriter::new(f), filename),
         Err(_) => {
-            println!("{}Warning: Could not create log file{}", YELLOW, RESET);
+            println!("{YELLOW}Warning: Could not create log file{RESET}");
             let f = File::create(null_log_path()).unwrap();
             (BufWriter::new(f), String::from("(no log file created)"))
         }
@@ -190,17 +187,16 @@ fn write_log_header<W: Write>(log_file: &mut W, scan_type: &str, target_ip: &str
         "=================================\n\
          Vonogs Scanner Log\n\
          =================================\n\
-         Scan Type: {}\n\
-         Target: {}\n\
-         Start Time: {}\n\
-         =================================\n\n",
-        scan_type, target_ip, timestamp
+         Scan Type: {scan_type}\n\
+         Target: {target_ip}\n\
+         Start Time: {timestamp}\n\
+         =================================\n\n"
     );
     let _ = log_file.write_all(header.as_bytes());
 }
 
 fn write_log_entry<W: Write>(log_file: &mut W, message: &str) {
-    let _ = log_file.write_all(format!("{}\n", message).as_bytes());
+    let _ = log_file.write_all(format!("{message}\n").as_bytes());
 }
 
 fn write_log_summary<W: Write>(
@@ -226,7 +222,7 @@ fn write_log_summary<W: Write>(
         let _ = log_file.write_all(b"\nOpen Ports:\n");
         for port in open_ports {
             let service = get_service_name(*port);
-            let entry = format!("  Port {}: {} (OPEN)\n", port, service);
+            let entry = format!("  Port {port}: {service} (OPEN)\n");
             let _ = log_file.write_all(entry.as_bytes());
         }
     }
@@ -286,28 +282,19 @@ fn resolve_target_note(target: &str) -> (Option<IpAddr>, Option<String>) {
             }
 
             if let Some(ip) = selected_v4.or(last_v6) {
-                let note = format!("Resolved Target: {} -> {}", target, ip);
-                println!(
-                    "{}Resolved {}{}{} to {}{}{}",
-                    YELLOW, CYAN, target, RESET, CYAN, ip, RESET
-                );
+                let note = format!("Resolved Target: {target} -> {ip}");
+                println!("{YELLOW}Resolved {CYAN}{target}{RESET} to {CYAN}{ip}{RESET}");
                 (Some(ip), Some(note))
             } else {
-                let note = format!("Resolution failed for '{}'", target);
-                println!(
-                    "{}Note: '{}' could not be resolved{}",
-                    YELLOW, target, RESET
-                );
+                let note = format!("Resolution failed for '{target}'");
+                println!("{YELLOW}Note: '{target}' could not be resolved{RESET}");
                 thread::sleep(Duration::from_millis(500));
                 (None, Some(note))
             }
         }
         Err(_) => {
-            let note = format!("Resolution failed for '{}'", target);
-            println!(
-                "{}Note: '{}' could not be resolved{}",
-                YELLOW, target, RESET
-            );
+            let note = format!("Resolution failed for '{target}'");
+            println!("{YELLOW}Note: '{target}' could not be resolved{RESET}");
             thread::sleep(Duration::from_millis(500));
             (None, Some(note))
         }
@@ -324,7 +311,7 @@ fn scanner() {
             input
         }
         Err(_) => {
-            println!("{}Failed to read IP address{}", RED, RESET);
+            println!("{RED}Failed to read IP address{RESET}");
             menu_fallback();
             return;
         }
@@ -334,7 +321,7 @@ fn scanner() {
 
     let (resolved_ip, resolution_note) = resolve_target_note(ip_input);
     let Some(resolved_ip) = resolved_ip else {
-        println!("{}Cannot scan this target{}", RED, RESET);
+        println!("{RED}Cannot scan this target{RESET}");
         thread::sleep(Duration::from_millis(2000));
         menu_fallback();
         return;
@@ -344,7 +331,7 @@ fn scanner() {
     let multi_choice = match read_yes_no("") {
         Ok(choice) => choice,
         Err(_) => {
-            println!("{}Failed to read choice{}", RED, RESET);
+            println!("{RED}Failed to read choice{RESET}");
             menu_fallback();
             return;
         }
@@ -362,7 +349,7 @@ fn scanner() {
         };
 
         if start_port > end_port {
-            println!("{}Start port must be less than end port{}", RED, RESET);
+            println!("{RED}Start port must be less than end port{RESET}");
             menu_fallback();
             return;
         }
@@ -374,12 +361,11 @@ fn scanner() {
         }
         write_log_entry(
             &mut log_file,
-            &format!("Port Range: {}-{}", start_port, end_port),
+            &format!("Port Range: {start_port}-{end_port}"),
         );
 
         println!(
-            "\nScanning ports {}{}-{}{} on {}{}{}",
-            YELLOW, start_port, end_port, RESET, CYAN, ip_input, RESET
+            "\nScanning ports {YELLOW}{start_port}-{end_port}{RESET} on {CYAN}{ip_input}{RESET}"
         );
         println!("This might take a while...\n");
 
@@ -392,10 +378,7 @@ fn scanner() {
             scanned_count += 1;
 
             let percentage = (scanned_count as f32 / total_ports as f32 * 100.0) as u32;
-            print!(
-                "\rScanning port {} [{}/{}] {}% ",
-                port, scanned_count, total_ports, percentage
-            );
+            print!("\rScanning port {port} [{scanned_count}/{total_ports}] {percentage}% ");
             print_progress_bar(percentage);
             io::stdout().flush().unwrap();
 
@@ -405,27 +388,23 @@ fn scanner() {
                     print!("{}", " ".repeat(60));
                     let service_name = get_service_name(port);
                     print!(
-                        "\rPort {}{}{} ({}{}{}) is {}{}OPEN{}\n",
-                        YELLOW, port, RESET, CYAN, service_name, RESET, GREEN, BOLD, RESET
+                        "\rPort {YELLOW}{port}{RESET} ({CYAN}{service_name}{RESET}) is {GREEN}{BOLD}OPEN{RESET}\n"
                     );
                     open_ports.push(port);
                     write_log_entry(
                         &mut log_file,
-                        &format!("Port {}: {} - OPEN", port, service_name),
+                        &format!("Port {port}: {service_name} - OPEN"),
                     );
 
-                    print!(
-                        "Scanning port {} [{}/{}] {}% ",
-                        port, scanned_count, total_ports, percentage
-                    );
+                    print!("Scanning port {port} [{scanned_count}/{total_ports}] {percentage}% ");
                     print_progress_bar(percentage);
                     io::stdout().flush().unwrap();
                 }
                 PortStatus::TimeoutFiltered => {
-                    write_log_entry(&mut log_file, &format!("Port {}: TIMEOUT/FILTERED", port));
+                    write_log_entry(&mut log_file, &format!("Port {port}: TIMEOUT/FILTERED"));
                 }
                 PortStatus::Closed => {
-                    write_log_entry(&mut log_file, &format!("Port {}: CLOSED", port));
+                    write_log_entry(&mut log_file, &format!("Port {port}: CLOSED"));
                 }
             }
         }
@@ -436,29 +415,28 @@ fn scanner() {
 
         let elapsed = scan_started.elapsed().as_secs_f32();
 
-        println!("\n{}{}Scan complete!{}", GREEN, BOLD, RESET);
+        println!("\n{GREEN}{BOLD}Scan complete!{RESET}");
         println!("Found {}{}{} open ports", GREEN, open_ports.len(), RESET);
-        println!("{}Scan took {:.2} seconds{}", CYAN, elapsed, RESET);
+        println!("{CYAN}Scan took {elapsed:.2} seconds{RESET}");
         if !open_ports.is_empty() {
-            println!("\n{}Open ports{}:", YELLOW, RESET);
+            println!("\n{YELLOW}Open ports{RESET}:");
             for port in open_ports.iter() {
                 let service_name = get_service_name(*port);
                 println!(
-                    "  Port {}{:<6}{} {}{:<15}{} {}OPEN{}",
-                    YELLOW, port, RESET, CYAN, service_name, RESET, GREEN, RESET
+                    "  Port {YELLOW}{port:<6}{RESET} {CYAN}{service_name:<15}{RESET} {GREEN}OPEN{RESET}"
                 );
             }
         }
 
         write_log_summary(&mut log_file, &open_ports, total_ports as u32, elapsed);
         let _ = log_file.flush();
-        println!("\n{}Log saved to {}{}{}", CYAN, BOLD, log_path, RESET);
+        println!("\n{CYAN}Log saved to {BOLD}{log_path}{RESET}");
     } else {
         println!("Please enter Port number");
         let Some(port_input_formatted) = read_port_or_menu("port number") else {
             return;
         };
-        println!("Selected Port {}{}{}", CYAN, port_input_formatted, RESET);
+        println!("Selected Port {CYAN}{port_input_formatted}{RESET}");
 
         let (mut log_file, log_path) = create_log_file("single_port");
         write_log_header(&mut log_file, "Single Port Scan", ip_input);
@@ -467,12 +445,11 @@ fn scanner() {
         }
         write_log_entry(
             &mut log_file,
-            &format!("Target Port: {}", port_input_formatted),
+            &format!("Target Port: {port_input_formatted}"),
         );
 
         println!(
-            "Scanning Port {}{}{} on IP address {}{}{}",
-            YELLOW, port_input_formatted, RESET, CYAN, ip_input, RESET
+            "Scanning Port {YELLOW}{port_input_formatted}{RESET} on IP address {CYAN}{ip_input}{RESET}"
         );
 
         print!("Scanning... ");
@@ -488,28 +465,25 @@ fn scanner() {
         match scan_port_ip(resolved_ip, port_input_formatted) {
             PortStatus::Open => {
                 let service_name = get_service_name(port_input_formatted);
-                println!(
-                    " {}{}OPEN{} ({}{}{})",
-                    GREEN, BOLD, RESET, CYAN, service_name, RESET
-                );
+                println!(" {GREEN}{BOLD}OPEN{RESET} ({CYAN}{service_name}{RESET})");
                 open_ports.push(port_input_formatted);
                 write_log_entry(
                     &mut log_file,
-                    &format!("Port {}: {} - OPEN", port_input_formatted, service_name),
+                    &format!("Port {port_input_formatted}: {service_name} - OPEN"),
                 );
             }
             PortStatus::TimeoutFiltered => {
-                println!(" {}TIMEOUT/FILTERED{}", YELLOW, RESET);
+                println!(" {YELLOW}TIMEOUT/FILTERED{RESET}");
                 write_log_entry(
                     &mut log_file,
-                    &format!("Port {}: TIMEOUT/FILTERED", port_input_formatted),
+                    &format!("Port {port_input_formatted}: TIMEOUT/FILTERED"),
                 );
             }
             PortStatus::Closed => {
-                println!(" {}CLOSED{}", RED, RESET);
+                println!(" {RED}CLOSED{RESET}");
                 write_log_entry(
                     &mut log_file,
-                    &format!("Port {}: CLOSED", port_input_formatted),
+                    &format!("Port {port_input_formatted}: CLOSED"),
                 );
             }
         }
@@ -518,8 +492,8 @@ fn scanner() {
 
         write_log_summary(&mut log_file, &open_ports, 1, elapsed);
         let _ = log_file.flush();
-        println!("{}Scan took {:.2} seconds{}", CYAN, elapsed, RESET);
-        println!("\n{}Log saved to {}{}{}", CYAN, BOLD, log_path, RESET);
+        println!("{CYAN}Scan took {elapsed:.2} seconds{RESET}");
+        println!("\n{CYAN}Log saved to {BOLD}{log_path}{RESET}");
     }
 
     press_enter_to_continue();
@@ -584,16 +558,13 @@ impl ScanProfile {
 fn profile_scan() {
     clear_screen();
 
-    println!(
-        "{}{}=== Profile-Based Port Scanner ==={}\n",
-        YELLOW, BOLD, RESET
-    );
+    println!("{YELLOW}{BOLD}=== Profile-Based Port Scanner ==={RESET}\n");
 
     println!("Please enter IP address or hostname:");
     let ip_input = match read_input("") {
         Ok(input) => input,
         Err(_) => {
-            println!("{}Failed to read IP address{}", RED, RESET);
+            println!("{RED}Failed to read IP address{RESET}");
             menu_fallback();
             return;
         }
@@ -601,13 +572,13 @@ fn profile_scan() {
 
     let (resolved_ip, resolution_note) = resolve_target_note(ip_input.as_str());
     let Some(resolved_ip) = resolved_ip else {
-        println!("{}Cannot scan this target{}", RED, RESET);
+        println!("{RED}Cannot scan this target{RESET}");
         thread::sleep(Duration::from_millis(2000));
         menu_fallback();
         return;
     };
 
-    println!("\n{}Select scan profile{}:", YELLOW, RESET);
+    println!("\n{YELLOW}Select scan profile{RESET}:");
     println!(
         "1. Quick Scan ({} ports)",
         ScanProfile::Quick.get_ports().len()
@@ -630,7 +601,7 @@ fn profile_scan() {
     let profile_choice = match read_input("") {
         Ok(input) => input,
         Err(_) => {
-            println!("{}Failed to read choice{}", RED, RESET);
+            println!("{RED}Failed to read choice{RESET}");
             menu_fallback();
             return;
         }
@@ -642,7 +613,7 @@ fn profile_scan() {
         "3" => ScanProfile::Database,
         "4" => ScanProfile::Full,
         _ => {
-            println!("{}Invalid choice{}", RED, RESET);
+            println!("{RED}Invalid choice{RESET}");
             menu_fallback();
             return;
         }
@@ -660,9 +631,9 @@ fn profile_scan() {
     write_log_entry(&mut log_file, &format!("Profile: {}", profile.get_name()));
     write_log_entry(
         &mut log_file,
-        &format!("Total ports to scan: {}", total_ports),
+        &format!("Total ports to scan: {total_ports}"),
     );
-    write_log_entry(&mut log_file, &format!("Ports: {:?}\n", ports_to_scan));
+    write_log_entry(&mut log_file, &format!("Ports: {ports_to_scan:?}\n"));
 
     println!(
         "\n{}{}{} - Scanning {}{}{} ports on {}{}{}",
@@ -684,30 +655,19 @@ fn profile_scan() {
         let percentage = ((index + 1) as f32 / total_ports as f32 * 100.0) as u32;
         let service_name = get_service_name(*port);
 
-        print!("\rScanning {} ({})... ", service_name, port);
+        print!("\rScanning {service_name} ({port})... ");
         io::stdout().flush().unwrap();
 
         match scan_port_ip(resolved_ip, *port) {
             PortStatus::Open => {
                 print!("\r\x1b[2K");
                 println!(
-                    "{}✓{} {}{}{} ({}{}{}) - {}{}OPEN{}",
-                    GREEN,
-                    RESET,
-                    CYAN,
-                    service_name,
-                    RESET,
-                    YELLOW,
-                    port,
-                    RESET,
-                    GREEN,
-                    BOLD,
-                    RESET
+                    "{GREEN}✓{RESET} {CYAN}{service_name}{RESET} ({YELLOW}{port}{RESET}) - {GREEN}{BOLD}OPEN{RESET}"
                 );
                 open_ports.push(*port);
                 write_log_entry(
                     &mut log_file,
-                    &format!("Port {}: {} - OPEN", port, service_name),
+                    &format!("Port {port}: {service_name} - OPEN"),
                 );
 
                 print!("Progress: [{}/{}] {}% ", index + 1, total_ports, percentage);
@@ -717,7 +677,7 @@ fn profile_scan() {
             PortStatus::TimeoutFiltered => {
                 write_log_entry(
                     &mut log_file,
-                    &format!("Port {}: {} - TIMEOUT/FILTERED", port, service_name),
+                    &format!("Port {port}: {service_name} - TIMEOUT/FILTERED"),
                 );
                 print!(
                     "\rProgress: [{}/{}] {}% ",
@@ -731,7 +691,7 @@ fn profile_scan() {
             PortStatus::Closed => {
                 write_log_entry(
                     &mut log_file,
-                    &format!("Port {}: {} - CLOSED", port, service_name),
+                    &format!("Port {port}: {service_name} - CLOSED"),
                 );
                 print!(
                     "\rProgress: [{}/{}] {}% ",
@@ -764,24 +724,21 @@ fn profile_scan() {
         RESET,
         total_ports
     );
-    println!("{}Scan took {:.2} seconds{}", CYAN, elapsed, RESET);
+    println!("{CYAN}Scan took {elapsed:.2} seconds{RESET}");
 
     if !open_ports.is_empty() {
-        println!("\n{}Summary of open services{}:", YELLOW, RESET);
+        println!("\n{YELLOW}Summary of open services{RESET}:");
         for port in &open_ports {
             let service = get_service_name(*port);
-            println!(
-                "  {}•{} {}{:<15}{} on port {}{}{}",
-                GREEN, RESET, CYAN, service, RESET, YELLOW, port, RESET
-            );
+            println!("  {GREEN}•{RESET} {CYAN}{service:<15}{RESET} on port {YELLOW}{port}{RESET}");
         }
     } else {
-        println!("\n{}No open ports found.{}", YELLOW, RESET);
+        println!("\n{YELLOW}No open ports found.{RESET}");
     }
 
     write_log_summary(&mut log_file, &open_ports, total_ports as u32, elapsed);
     let _ = log_file.flush();
-    println!("\n{}Log saved to {}{}{}", CYAN, BOLD, log_path, RESET);
+    println!("\n{CYAN}Log saved to {BOLD}{log_path}{RESET}");
 
     press_enter_to_continue();
 }
@@ -794,7 +751,7 @@ fn print_progress_bar(percentage: u32) {
     print!("[");
     print!("{}{}{}", GREEN, "=".repeat(filled), RESET);
     if filled < bar_width {
-        print!("{}>{}", YELLOW, RESET);
+        print!("{YELLOW}>{RESET}");
         if empty > 1 {
             print!("{}", " ".repeat(empty - 1));
         }
@@ -859,21 +816,21 @@ fn clear_screen() {
 
 fn menu_fallback() {
     clear_screen();
-    println!("{}Please select option from the menu.{}", YELLOW, RESET);
+    println!("{YELLOW}Please select option from the menu.{RESET}");
     thread::sleep(Duration::from_millis(2000));
     print_menu_items();
 }
 
 fn end_program() {
-    println!("\n{}Thank you for using Vonogs Scanner!{}", CYAN, RESET);
-    println!("{}Goodbye!{}", GREEN, RESET);
+    println!("\n{CYAN}Thank you for using Vonogs Scanner!{RESET}");
+    println!("{GREEN}Goodbye!{RESET}");
     thread::sleep(Duration::from_millis(1000));
     process::exit(0);
 }
 
 fn press_enter_with_message(message: &str) {
     let mut stdout = stdout();
-    let _ = write!(stdout, "\n{}{}{}", YELLOW, message, RESET);
+    let _ = write!(stdout, "\n{YELLOW}{message}{RESET}");
     let _ = stdout.flush();
     let mut buf = String::new();
     let _ = stdin().read_line(&mut buf);
