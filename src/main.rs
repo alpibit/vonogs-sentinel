@@ -777,7 +777,7 @@ impl MenuItem {
 
 struct ScannerBasicInfo {
     name: String,
-    version: f32,
+    version: &'static str,
 }
 
 fn print_menu_items() {
@@ -785,7 +785,7 @@ fn print_menu_items() {
 
     let my_scanner: ScannerBasicInfo = ScannerBasicInfo {
         name: String::from("Vonogs Scanner"),
-        version: 0.3,
+        version: env!("CARGO_PKG_VERSION"),
     };
     println!(
         "{}{}{} v{}{}",
