@@ -3,8 +3,7 @@ mod validation;
 
 use services::get_service_name;
 use std::fs::{self, File};
-use std::io;
-use std::io::{stdin, stdout, BufWriter, Write};
+use std::io::{self, BufWriter, Write};
 use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::process;
@@ -24,7 +23,7 @@ fn main() {
     print_menu_items();
 
     loop {
-        match read_input("") {
+        match read_input("Select an option: ") {
             Ok(input) => match input.as_str() {
                 "1" => scanner(),
                 "2" => profile_scan(),
@@ -44,10 +43,8 @@ fn create_logs_directory() {
 }
 
 fn read_input(prompt: &str) -> io::Result<String> {
-    if !prompt.is_empty() {
-        print!("{prompt}");
-        io::stdout().flush().unwrap();
-    }
+    print!("{prompt}");
+    io::stdout().flush()?;
 
     let mut input = String::new();
     let bytes_read = io::stdin().read_line(&mut input)?;
@@ -82,7 +79,7 @@ fn read_yes_no(prompt: &str) -> io::Result<bool> {
 }
 
 fn read_port_or_menu(label: &str) -> Option<u16> {
-    match read_u16("") {
+    match read_u16(&format!("Please enter {label}: ")) {
         Ok(port) if is_valid_port(port) => Some(port),
         Ok(_) => {
             println!("{RED}Invalid {label}{RESET}");
@@ -304,8 +301,7 @@ fn resolve_target_note(target: &str) -> (Option<IpAddr>, Option<String>) {
 fn scanner() {
     clear_screen();
 
-    println!("Please enter IP address or hostname");
-    let ip_input_raw = match read_input("") {
+    let ip_input_raw = match read_input("Please enter IP address or hostname: ") {
         Ok(input) => {
             println!("Selected target {}{}{}", CYAN, input.as_str(), RESET);
             input
@@ -327,8 +323,7 @@ fn scanner() {
         return;
     };
 
-    println!("Scan multiple ports? (y/n)");
-    let multi_choice = match read_yes_no("") {
+    let multi_choice = match read_yes_no("Scan multiple ports? (y/n): ") {
         Ok(choice) => choice,
         Err(_) => {
             println!("{RED}Failed to read choice{RESET}");
@@ -338,12 +333,10 @@ fn scanner() {
     };
 
     if multi_choice {
-        println!("Please enter START port number");
         let Some(start_port) = read_port_or_menu("start port") else {
             return;
         };
 
-        println!("Please enter END port number");
         let Some(end_port) = read_port_or_menu("end port") else {
             return;
         };
@@ -432,7 +425,6 @@ fn scanner() {
         let _ = log_file.flush();
         println!("\n{CYAN}Log saved to {BOLD}{log_path}{RESET}");
     } else {
-        println!("Please enter Port number");
         let Some(port_input_formatted) = read_port_or_menu("port number") else {
             return;
         };
@@ -560,8 +552,7 @@ fn profile_scan() {
 
     println!("{YELLOW}{BOLD}=== Profile-Based Port Scanner ==={RESET}\n");
 
-    println!("Please enter IP address or hostname:");
-    let ip_input = match read_input("") {
+    let ip_input = match read_input("Please enter IP address or hostname: ") {
         Ok(input) => input,
         Err(_) => {
             println!("{RED}Failed to read IP address{RESET}");
@@ -595,10 +586,7 @@ fn profile_scan() {
         "4. Full Scan ({} ports)",
         ScanProfile::Full.get_ports().len()
     );
-    print!("\nYour choice: ");
-    io::stdout().flush().unwrap();
-
-    let profile_choice = match read_input("") {
+    let profile_choice = match read_input("\nYour choice: ") {
         Ok(input) => input,
         Err(_) => {
             println!("{RED}Failed to read choice{RESET}");
@@ -800,8 +788,6 @@ fn print_menu_items() {
     }
 
     println!("====================");
-    print!("Select an option: ");
-    io::stdout().flush().unwrap();
 }
 
 fn clear_screen() {
@@ -829,11 +815,7 @@ fn end_program() {
 }
 
 fn press_enter_with_message(message: &str) {
-    let mut stdout = stdout();
-    let _ = write!(stdout, "\n{YELLOW}{message}{RESET}");
-    let _ = stdout.flush();
-    let mut buf = String::new();
-    let _ = stdin().read_line(&mut buf);
+    let _ = read_input(&format!("\n{YELLOW}{message}{RESET}"));
 
     clear_screen();
     print_menu_items();
